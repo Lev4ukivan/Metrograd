@@ -1,0 +1,32 @@
+digraph MetrogradUseCases {
+  graph [rankdir=LR, bgcolor="white", pad="0.25", nodesep="0.45", ranksep="0.65", splines=polyline, fontname="DejaVu Sans", labelloc="t", label="UML: варианты использования приложения «Метроград»", fontsize=20];
+  node [fontname="DejaVu Sans", fontsize=10, color="#315B8C", fontcolor="#0B1F3A"];
+  edge [fontname="DejaVu Sans", fontsize=8, color="#426B9A", fontcolor="#24476C", arrowsize=0.7];
+
+  passenger [shape=plaintext, label="ПАССАЖИР\n   O\n  /|\\\n  / \\"];
+  subgraph cluster_app {
+    label="Система «Метроград»"; color="#315B8C"; style="rounded"; penwidth=1.5;
+    node [shape=ellipse, style="filled", fillcolor="#EEF4FF", margin="0.18,0.10"];
+    origin [label="Выбрать станцию\nотправления"];
+    destination [label="Выбрать станцию\nназначения"];
+    swap [label="Поменять станции\nместами"];
+    build [label="Построить маршрут"];
+    alternatives [label="Посмотреть\nальтернативы"];
+    details [label="Открыть подробности\nвыбранного маршрута"];
+    timing [label="Посмотреть движение,\nпереходы и ожидание"];
+    closed [label="Получить предупреждение\nо закрытом метро"];
+    validate [label="Проверить доступность\nстанций и справочных данных"];
+  }
+  passenger -> origin;
+  passenger -> destination;
+  passenger -> swap;
+  passenger -> build;
+  passenger -> alternatives;
+  passenger -> details;
+  passenger -> timing;
+  passenger -> closed;
+  build -> validate [style=dashed, label="<<include>>"];
+  alternatives -> build [style=dashed, label="<<extend>>"];
+  details -> build [style=dashed, label="<<extend>>"];
+  closed -> build [style=dashed, label="<<extend>>"];
+}

@@ -1,0 +1,162 @@
+import org.gradle.external.javadoc.JavadocMemberLevel
+import org.gradle.api.tasks.bundling.Jar
+import org.gradle.api.tasks.bundling.Zip
+import org.gradle.api.tasks.Sync
+
+plugins {
+    id 'application'
+    id 'org.openjfx.javafxplugin' version '0.1.0'
+}
+
+version = '1.9.3'
+
+group = 'ru.metrospb'
+
+repositories {
+    mavenCentral()
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_16
+    targetCompatibility = JavaVersion.VERSION_16
+    withSourcesJar()
+    withJavadocJar()
+}
+
+def log4jVersion = '2.26.1'
+def junitVersion = '5.14.5'
+def consoleDistributionDirectory = layout.buildDirectory.dir('console-dist')
+
+javafx {
+    version = '17.0.21'
+    modules = ['javafx.controls']
+}
+
+dependencies {
+    implementation "org.apache.logging.log4j:log4j-api:${log4jVersion}"
+    runtimeOnly "org.apache.logging.log4j:log4j-core:${log4jVersion}"
+
+    testImplementation platform("org.junit:junit-bom:${junitVersion}")
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+application {
+    mainClass = 'ru.metrospb.Main'
+    applicationDefaultJvmArgs = ['-Dfile.encoding=UTF-8']
+}
+
+// CSV-файлы находятся в data/reference относительно корня проекта.
+tasks.named('run', JavaExec) {
+    workingDir = projectDir
+}
+
+// Проверка справочников без открытия JavaFX-окна.
+tasks.register('checkReferenceData', JavaExec) {
+    group = 'verification'
+    description = 'Checks the reference metro data without opening the GUI.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = application.mainClass
+    args '--check-reference'
+    workingDir = projectDir
+}
+
+// Демонстрация алгоритма на небольшой искусственной сети.
+tasks.register('runDemo', JavaExec) {
+    group = 'application'
+    description = 'Runs a small demonstration graph in the console.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = application.mainClass
+    args '--demo'
+    workingDir = projectDir
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 16
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
+    }
+}
+
+tasks.withType(Javadoc).configureEach {
+    options.encoding = 'UTF-8'
+    options.charSet = 'UTF-8'
+    options.docEncoding = 'UTF-8'
+    options.memberLevel = JavadocMemberLevel.PRIVATE
+}
+
+// Формируем самодостаточный JAR. В него включаются классы приложения,
+// JavaFX с нативными библиотеками текущей ОС и Log4j.
+tasks.named('jar', Jar) {
+    archiveFileName = 'Metrograd.jar'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    manifest {
+        attributes(
+                'Main-Class': application.mainClass.get(),
+                'Implementation-Title': 'Метроград',
+                'Implementation-Version': project.version,
+                'Multi-Release': 'true'
+        )
+    }
+    from {
+        configurations.runtimeClasspath
+                .findAll { it.isFile() && it.name.endsWith('.jar') }
+                .collect { zipTree(it) }
+    }
+    // Подписи сторонних JAR становятся недействительными после объединения.
+    exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
+    exclude 'META-INF/INDEX.LIST', 'META-INF/MANIFEST.MF'
+    // В объединённом JAR модульные дескрипторы зависимостей не нужны.
+    exclude 'module-info.class', 'META-INF/versions/**/module-info.class'
+}
+
+// Папка для запуска JAR из консоли: один JAR и справочные CSV.
+tasks.register('consoleDistribution', Sync) {
+    group = 'distribution'
+    description = 'Prepares a self-contained JavaFX JAR and the reference CSV files.'
+    dependsOn tasks.named('jar')
+    into(consoleDistributionDirectory)
+    from(tasks.named('jar')) {
+        into('.')
+    }
+    from('data/reference') {
+        into('data/reference')
+    }
+    from('RUN-METROGRAD.bat', 'README-CONSOLE.md') {
+        into('.')
+    }
+}
+
+tasks.register('consoleDistributionZip', Zip) {
+    group = 'distribution'
+    description = 'Builds a ZIP with the self-contained Metrograd.jar and reference CSV files.'
+    dependsOn tasks.named('consoleDistribution')
+    from(consoleDistributionDirectory)
+    archiveFileName = "Metrograd-console-${project.version}.zip"
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+}
+
+tasks.register('javadocZip', Zip) {
+    group = 'documentation'
+    description = 'Packages the generated HTML JavaDoc documentation.'
+    dependsOn tasks.named('javadoc')
+    from(tasks.named('javadoc'))
+    archiveFileName = "Metrograd-javadoc-${project.version}.zip"
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('javadoc')
+}
+
+tasks.register('packageCourseProject') {
+    group = 'distribution'
+    description = 'Builds tests, JavaDoc and a console-runnable application distribution.'
+    dependsOn tasks.named('build'), tasks.named('consoleDistributionZip'), tasks.named('javadocZip')
+}

@@ -1,0 +1,5 @@
+﻿case_id;origin;destination;published_approx_minutes;published_transfers;source_type;source_url;use;comment
+B01;Нарвская;Технологический институт;5;0;THIRD_PARTY_APPROXIMATE;https://mosspb.ru/routes/time-between-stations/;SANITY_CHECK_ONLY;"Приблизительная оценка с внешнего сайта; не использовать для заполнения времён отдельных перегонов."
+B02;Нарвская;Электросила;13;1;THIRD_PARTY_APPROXIMATE;https://mosspb.ru/narvskaya/elektrosila;SANITY_CHECK_ONLY;"Маршрутный ориентир стороннего сайта; в опубликованном описании указано, что ожидание поезда не учитывается."
+B03;Ломоносовская;Владимирская;17;2;THIRD_PARTY_APPROXIMATE;https://mosspb.ru/routes/time-between-stations/;SANITY_CHECK_ONLY;"Приблизительный ориентир стороннего сайта; требуется независимая проверка."
+B04;Улица Дыбенко;Площадь Александра Невского 2;12;0;THIRD_PARTY_APPROXIMATE;https://mosspb.ru/routes/time-between-stations/;SANITY_CHECK_ONLY;"Приблизительный ориентир стороннего сайта; не использовать как точное значение."

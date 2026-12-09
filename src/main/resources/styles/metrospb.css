@@ -1,0 +1,119 @@
+/* Метроград — тёмная сине-голубая тема с силуэтом Петербурга. */
+.root { -fx-font-family: "Segoe UI"; -fx-font-size: 13px; -fx-background-color: #06152E; }
+.app-root {
+    -fx-background-color: #06152E;
+    -fx-background-image: url("../images/metrograd-spb-background.png");
+    -fx-background-repeat: no-repeat;
+    -fx-background-position: center center;
+    -fx-background-size: cover;
+}
+.logo-mark { -fx-background-color: transparent; -fx-background-radius: 0; -fx-min-width: 42px; -fx-min-height: 42px; -fx-max-width: 42px; -fx-max-height: 42px; }
+.logo-fallback-letter { -fx-font-size: 22px; -fx-font-weight: 800; -fx-text-fill: #FFFFFF; }
+.page-scroll { -fx-background: transparent; -fx-background-color: transparent; -fx-border-color: transparent; }
+.page-scroll > .viewport { -fx-background-color: transparent; }
+.card {
+    -fx-background-color: rgba(5, 23, 50, 0.90); -fx-background-radius: 16;
+    -fx-border-color: rgba(104, 164, 232, 0.27); -fx-border-radius: 16; -fx-border-width: 1;
+    -fx-padding: 20; -fx-effect: dropshadow(gaussian, rgba(0, 7, 22, 0.38), 20, 0.20, 0, 5);
+}
+.card-title { -fx-font-size: 17px; -fx-font-weight: 700; -fx-text-fill: #F1F6FF; }
+.field-label, .station-picker-label { -fx-font-size: 12px; -fx-font-weight: 600; -fx-text-fill: #AFC7E8; }
+.hint-text { -fx-font-size: 11px; -fx-text-fill: #91A9CB; }
+.station-search {
+    -fx-background-color: #0B2346; -fx-text-fill: #F1F6FF; -fx-prompt-text-fill: #829BBF;
+    -fx-highlight-fill: #286CC2; -fx-highlight-text-fill: #FFFFFF; -fx-border-color: #315783;
+    -fx-border-radius: 9; -fx-background-radius: 9; -fx-font-size: 13px; -fx-padding: 10 12 10 12;
+}
+.station-search:focused { -fx-border-color: #62B8FF; -fx-effect: dropshadow(gaussian, rgba(52, 151, 255, 0.22), 8, 0.18, 0, 0); }
+.station-suggestion { -fx-padding: 5 10 5 10; -fx-min-width: 270px; }
+.station-option-name { -fx-font-size: 12px; -fx-font-weight: 600; -fx-text-fill: #EDF5FF; }
+.station-option-subtitle { -fx-font-size: 10px; -fx-text-fill: #9AB2D3; }
+.context-menu { -fx-background-color: #0B2346; -fx-background-radius: 10; -fx-border-color: #315783; -fx-border-radius: 10; }
+.context-menu .menu-item:focused { -fx-background-color: #173C69; }
+.swap-button, .icon-button { -fx-background-color: #12345F; -fx-background-radius: 10; -fx-text-fill: #DCEEFF; -fx-font-size: 21px; -fx-font-weight: 600; -fx-cursor: hand; -fx-padding: 0; }
+.swap-button:hover, .icon-button:hover { -fx-background-color: #1B4D82; }
+.primary-button, .search-submit-button { -fx-background-color: #1677D2; -fx-background-radius: 12; -fx-text-fill: #FFFFFF; -fx-font-size: 22px; -fx-font-weight: 800; -fx-cursor: hand; -fx-padding: 0; }
+.primary-button:hover, .search-submit-button:hover { -fx-background-color: #258FEF; }
+.result-placeholder { -fx-background-color: rgba(9, 34, 69, 0.84); -fx-background-radius: 12; -fx-border-color: rgba(100, 157, 220, 0.28); -fx-border-radius: 12; -fx-border-style: dashed; -fx-padding: 20; }
+.placeholder-title { -fx-font-size: 16px; -fx-font-weight: 700; -fx-text-fill: #F1F6FF; }
+.placeholder-text { -fx-font-size: 12px; -fx-text-fill: #A7BCD9; -fx-line-spacing: 3px; }
+.warning-badge { -fx-background-color: #5A421B; -fx-background-radius: 20; -fx-text-fill: #FFE2A0; -fx-font-size: 9px; -fx-font-weight: 700; -fx-padding: 6 9 6 9; }
+.summary-card { -fx-background-color: rgba(11, 37, 73, 0.86); -fx-background-radius: 10; -fx-border-color: #274B75; -fx-border-radius: 10; }
+.summary-value { -fx-font-size: 21px; -fx-font-weight: 700; -fx-text-fill: #F1F6FF; }
+.summary-caption { -fx-font-size: 10px; -fx-text-fill: #A1B6D2; }
+.data-status { -fx-font-size: 11px; -fx-text-fill: #FFE2A0; -fx-background-color: rgba(91, 65, 20, 0.72); -fx-background-radius: 8; -fx-padding: 10; }
+.interval-row { -fx-background-color: #0D2A50; -fx-background-radius: 9; -fx-border-color: #254B75; -fx-border-radius: 9; }
+.interval-line-name { -fx-font-size: 11px; -fx-font-weight: 600; -fx-text-fill: #E3EEFC; }
+.interval-line-subtitle { -fx-font-size: 9px; -fx-text-fill: #91A9CB; }
+.interval-range { -fx-font-size: 11px; -fx-font-weight: 700; -fx-text-fill: #DCEEFF; }
+.footer-text { -fx-font-size: 10px; -fx-text-fill: #91A9CB; }
+.route-result-panel { -fx-background-color: rgba(7, 28, 59, 0.88); -fx-background-radius: 12; -fx-border-color: rgba(95, 155, 222, 0.28); -fx-border-radius: 12; -fx-padding: 18; }
+.route-total-caption { -fx-font-size: 10px; -fx-font-weight: 700; -fx-text-fill: #A4BCD9; }
+.route-total-time { -fx-font-size: 34px; -fx-font-weight: 800; -fx-text-fill: #68D7FF; }
+.route-summary-text { -fx-font-size: 12px; -fx-font-weight: 700; -fx-text-fill: #E0EDFC; }
+.route-note { -fx-font-size: 10px; -fx-text-fill: #9DB4D2; -fx-line-spacing: 2px; }
+.route-line-block { -fx-background-color: rgba(13, 43, 82, 0.96); -fx-background-radius: 9; -fx-border-color: #2A527D; -fx-border-radius: 9; -fx-padding: 10 12 10 12; }
+.route-line-name { -fx-font-size: 12px; -fx-font-weight: 700; -fx-text-fill: #EAF3FF; }
+.route-line-duration { -fx-font-size: 14px; -fx-font-weight: 800; -fx-text-fill: #FFFFFF; }
+.route-line-interval { -fx-font-size: 10px; -fx-text-fill: #A8BEDB; }
+.route-transfer-block { -fx-background-color: rgba(16, 55, 96, 0.92); -fx-background-radius: 9; -fx-border-color: #35658F; -fx-border-radius: 9; -fx-padding: 10 12 10 12; }
+.route-transfer-caption { -fx-font-size: 9px; -fx-font-weight: 800; -fx-text-fill: #75C7FF; }
+.route-transfer-name { -fx-font-size: 12px; -fx-font-weight: 700; -fx-text-fill: #E7F2FF; }
+.route-transfer-detail { -fx-font-size: 10px; -fx-text-fill: #B2C7E0; }
+.station-suggestions { -fx-background-color: #0B2346; -fx-background-insets: 0; -fx-background-radius: 9; -fx-border-color: #315783; -fx-border-radius: 9; -fx-padding: 2; }
+.station-suggestions .list-cell { -fx-background-color: #0B2346; -fx-text-fill: #EAF3FF; -fx-padding: 1 4 1 4; }
+.station-suggestions .list-cell:filled:hover, .station-suggestions .list-cell:filled:selected { -fx-background-color: #17416E; -fx-background-radius: 6; }
+.station-no-matches { -fx-padding: 8 10 8 10; -fx-background-color: #102B50; -fx-background-radius: 8; -fx-text-fill: #A7BCD9; -fx-font-size: 11px; }
+.route-options-title { -fx-font-size: 13px; -fx-font-weight: 700; -fx-text-fill: #EAF3FF; }
+.route-option-button { -fx-background-color: rgba(13, 41, 77, 0.96); -fx-background-radius: 9; -fx-border-color: #2B527C; -fx-border-radius: 9; -fx-padding: 9 12 9 12; -fx-cursor: hand; }
+.route-option-button:hover { -fx-background-color: #153D6C; -fx-border-color: #4F8BC5; }
+.route-option-button.route-option-selected { -fx-background-color: #174879; -fx-border-color: #69C8FF; -fx-border-width: 1.5; }
+.route-option-name { -fx-font-size: 11px; -fx-font-weight: 700; -fx-text-fill: #F0F6FF; }
+.route-option-details { -fx-font-size: 10px; -fx-text-fill: #A9C0DE; }
+.search-card { -fx-padding: 12 14 12 14; -fx-spacing: 10; }
+.search-card .station-picker-label, .search-card .field-label { -fx-font-size: 10px; -fx-font-weight: 700; -fx-text-fill: #A8C4E5; }
+.search-card .station-search { -fx-min-height: 42px; -fx-pref-height: 42px; -fx-font-size: 13px; -fx-padding: 8 11 8 11; }
+.icon-button:hover { -fx-background-color: #1B4D82; }
+.details-scroll { -fx-background-color: transparent; -fx-background: transparent; -fx-border-color: transparent; -fx-padding: 0; }
+.details-scroll > .viewport { -fx-background-color: transparent; }
+.route-endpoints { -fx-font-size: 18px; -fx-font-weight: 750; -fx-text-fill: #F0F6FF; }
+.route-total-time { -fx-font-size: 30px; }
+.route-option-button { -fx-padding: 10 11 10 11; -fx-min-height: 74px; }
+.route-option-time { -fx-font-size: 20px; -fx-font-weight: 800; -fx-text-fill: #68D7FF; }
+.service-closed-warning { -fx-background-color: rgba(88, 59, 16, 0.88); -fx-background-radius: 9; -fx-border-color: #A77D36; -fx-border-radius: 9; -fx-padding: 10 12 10 12; -fx-text-fill: #FFE6B2; -fx-font-size: 11px; }
+.scroll-bar:vertical, .scroll-bar:horizontal { -fx-background-color: rgba(5, 20, 43, 0.5); }
+.scroll-bar .thumb { -fx-background-color: #315B88; -fx-background-radius: 8; }
+.scroll-bar .thumb:hover { -fx-background-color: #477EB7; }
+.scroll-bar .increment-button, .scroll-bar .decrement-button { -fx-background-color: transparent; }
+
+/* Выпадающий список станций рисуется отдельным Popup и не участвует в разметке страницы. */
+.station-suggestion-popup {
+    -fx-background-color: #0B2346;
+    -fx-background-radius: 10;
+    -fx-border-color: #477EB7;
+    -fx-border-width: 1;
+    -fx-border-radius: 10;
+    -fx-effect: dropshadow(gaussian, rgba(0, 7, 22, 0.62), 16, 0.22, 0, 5);
+}
+.station-suggestion-popup .station-suggestions {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 8;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+.station-suggestion-popup .station-suggestions .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: #EAF3FF;
+    -fx-padding: 2 5 2 5;
+}
+.station-suggestion-popup .station-suggestions .list-cell:filled:hover,
+.station-suggestion-popup .station-suggestions .list-cell:filled:selected {
+    -fx-background-color: #17416E;
+    -fx-background-radius: 6;
+}
+.station-suggestion-popup .station-no-matches {
+    -fx-background-color: transparent;
+    -fx-text-fill: #A7BCD9;
+    -fx-font-size: 11px;
+}

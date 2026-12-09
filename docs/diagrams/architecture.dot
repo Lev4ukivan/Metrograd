@@ -1,0 +1,42 @@
+digraph MetrogradArchitecture {
+  graph [rankdir=LR, bgcolor="white", pad="0.25", nodesep="0.45", ranksep="0.75", splines=ortho, fontname="DejaVu Sans", labelloc="t", label="Архитектура приложения «Метроград»", fontsize=20];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=10, color="#23466F", fontcolor="#0B1F3A", fillcolor="#EAF2FF", margin="0.16,0.10"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#426B9A", fontcolor="#24476C", arrowsize=0.75];
+
+  subgraph cluster_ui {
+    label="Пользовательский интерфейс"; color="#91B5E5"; style="rounded";
+    app [label="MetroSPBApp\nJavaFX-окно"];
+    picker [label="StationPicker\nвыбор станции"];
+    app -> picker [dir=both, label="ввод"];
+  }
+  subgraph cluster_service {
+    label="Сервисы времени"; color="#91B5E5"; style="rounded";
+    selector [label="ActiveTrainIntervalSelector\nвыбор периода"];
+    estimator [label="WaitingTimeEstimator\nоценка ожидания"];
+    selector -> estimator [label="интервал"];
+  }
+  subgraph cluster_algorithm {
+    label="Алгоритмы"; color="#91B5E5"; style="rounded";
+    dijkstra [label="DijkstraAlgorithm\nпоиск по матрице"];
+    alternatives [label="Поиск альтернатив\nограниченные повторные запуски"];
+    dijkstra -> alternatives [label="основной маршрут"];
+  }
+  subgraph cluster_model {
+    label="Модель сети"; color="#91B5E5"; style="rounded";
+    graphModel [label="MetroGraph\nматрица смежности"];
+    route [label="RouteResult\nвремя и последовательность"];
+    graphModel -> dijkstra [label="MatrixView"];
+    dijkstra -> route [label="результат"];
+  }
+  subgraph cluster_data {
+    label="Слой данных"; color="#91B5E5"; style="rounded";
+    loader [label="MetroDataLoader\nпроверка и загрузка CSV"];
+    csv [shape=folder, label="data/reference\nCSV-справочники", fillcolor="#F7F9FC"];
+    csv -> loader [label="UTF-8 / ;"];
+    loader -> graphModel [label="станции и рёбра"];
+    loader -> selector [label="интервалы"];
+  }
+  app -> selector [label="дата и время"];
+  selector -> dijkstra [label="оценка ожидания"];
+  route -> app [label="варианты и детали"];
+}

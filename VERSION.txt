@@ -1,0 +1,4 @@
+Metrograd
+Version: 1.9.3
+Java source/target: 16
+Bundled runtime for desktop packages: Java 17

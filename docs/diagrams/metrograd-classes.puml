@@ -1,0 +1,85 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+
+package "model" {
+  class MetroGraph {
+    -stations: Map<String, StationNode>
+    -adjacencyMatrix: long[][]
+    -matrixEdges: MetroEdge[][]
+    +addStation(station)
+    +addEdge(edge)
+    +toAdjacencyMatrix(): long[][]
+    +toMatrixView(excludedEdgeIds): MatrixView
+  }
+  class MatrixView {
+    -stationIds: List<String>
+    -weights: long[][]
+    -edges: MetroEdge[][]
+    +size(): int
+    +indexOf(id): int
+    +weightAt(from, to): long
+    +edgeAt(from, to): MetroEdge
+  }
+  class StationNode
+  class MetroEdge
+  enum ConnectionType
+  class TrainInterval
+  enum DayType
+  MetroGraph *-- StationNode
+  MetroGraph *-- MetroEdge
+  MetroGraph ..> MatrixView
+  MetroEdge --> ConnectionType
+  TrainInterval --> DayType
+}
+
+package "algorithm" {
+  class DijkstraAlgorithm {
+    +findShortestRoute(graph, from, to): RouteResult
+    +findAlternativeRoutes(graph, from, to, waits, max): List<RouteResult>
+  }
+  class RouteResult {
+    +movementTimeSeconds(): long
+    +transferTimeSeconds(): long
+    +expectedWaitingTimeSeconds(): long
+    +totalTimeSeconds(): long
+  }
+  class NoRouteException
+  DijkstraAlgorithm ..> MetroGraph.MatrixView
+  DijkstraAlgorithm ..> RouteResult
+  DijkstraAlgorithm ..> NoRouteException
+  RouteResult o-- StationNode
+  RouteResult o-- MetroEdge
+}
+
+package "data" {
+  class MetroDataLoader {
+    +load(stations, movement, transfers): NetworkLoadReport
+    +loadTrainIntervals(file): List<TrainInterval>
+  }
+  class NetworkLoadReport
+  MetroDataLoader ..> MetroGraph
+  MetroDataLoader ..> TrainInterval
+  MetroDataLoader --> NetworkLoadReport
+}
+
+package "service" {
+  class ActiveTrainIntervalSelector
+  class WaitingTimeEstimator
+  class WaitingTimeEstimate
+  ActiveTrainIntervalSelector ..> TrainInterval
+  ActiveTrainIntervalSelector ..> WaitingTimeEstimator
+  WaitingTimeEstimator --> WaitingTimeEstimate
+}
+
+package "ui" {
+  class MetroSPBApp
+  class StationPicker
+  class StationChoice
+  MetroSPBApp --> DijkstraAlgorithm
+  MetroSPBApp --> ActiveTrainIntervalSelector
+  MetroSPBApp --> StationPicker
+  StationPicker --> StationChoice
+  StationChoice o-- StationNode
+}
+@enduml

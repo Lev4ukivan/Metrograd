@@ -1,0 +1,65 @@
+digraph MetrogradClasses {
+  graph [rankdir=TB, bgcolor="white", pad="0.25", nodesep="0.34", ranksep="0.62", splines=ortho, fontname="DejaVu Sans", labelloc="t", label="UML: основные классы «Метрограда»", fontsize=20];
+  node [shape=record, style="filled", fontname="DejaVu Sans", fontsize=9, color="#315B8C", fillcolor="#EEF4FF", fontcolor="#0B1F3A", margin="0.10,0.07"];
+  edge [fontname="DejaVu Sans", fontsize=8, color="#426B9A", fontcolor="#24476C", arrowsize=0.7];
+
+  subgraph cluster_model {
+    label="model"; color="#9BBCE7"; style="rounded";
+    MetroGraph [label="{MetroGraph| - stations: Map\l - adjacencyMatrix: long[][]\l - matrixEdges: MetroEdge[][]\l|+ addStation()\l+ addEdge()\l+ toAdjacencyMatrix()\l+ toMatrixView()\l}"];
+    MatrixView [label="{MetroGraph.MatrixView| - stationIds: List\l - weights: long[][]\l - edges: MetroEdge[][]\l|+ weightAt()\l+ edgeAt()\l+ indexOf()\l}"];
+    StationNode [label="{StationNode|id, name, lineId\lsequence, availability\l}"];
+    MetroEdge [label="{MetroEdge|id, from, to\ltype, timeSeconds\lenabled\l}"];
+    TrainInterval [label="{TrainInterval|lineId, dayType\lperiodStart, periodEnd\lmin/maxHeadwaySeconds\l|+ contains()\l}"];
+    DayType [label="{DayType|WEEKDAY\lSATURDAY\lSUNDAY\l}"];
+    ConnectionType [label="{ConnectionType|MOVE\lTRANSFER\l}"];
+  }
+
+  subgraph cluster_algorithm {
+    label="algorithm"; color="#9BBCE7"; style="rounded";
+    Dijkstra [label="{DijkstraAlgorithm| |+ findShortestRoute()\l+ findAlternativeRoutes()\l}"];
+    RouteResult [label="{RouteResult|stations, edges\lwaitingTimeByLineId\l|+ totalTimeSeconds()\l+ transferCount()\l}"];
+    NoRouteException [label="{NoRouteException| |+ NoRouteException()\l}"];
+  }
+
+  subgraph cluster_data {
+    label="data"; color="#9BBCE7"; style="rounded";
+    Loader [label="{MetroDataLoader| |+ load()\l+ loadTrainIntervals()\l+ loadAverageWaitSeconds()\l}"];
+    LoadReport [label="{NetworkLoadReport|graph, loaded/skipped\l|+ totalLoadedEdges()\l}"];
+  }
+
+  subgraph cluster_service {
+    label="service"; color="#9BBCE7"; style="rounded";
+    Selector [label="{ActiveTrainIntervalSelector| |+ selectActiveIntervals()\l+ nextServiceStart()\l}"];
+    Estimator [label="{WaitingTimeEstimator| |+ estimate()\l}"];
+    Estimate [label="{WaitingTimeEstimate|min, nominal, max\lseconds\l}"];
+  }
+
+  subgraph cluster_ui {
+    label="ui"; color="#9BBCE7"; style="rounded";
+    App [label="{MetroSPBApp| |+ start()\l}"];
+    Picker [label="{StationPicker| |+ select()\l+ getSelection()\l}"];
+    Choice [label="{StationChoice|name, platforms\l}"];
+  }
+
+  MetroGraph -> MatrixView [label="creates"];
+  MetroGraph -> StationNode [dir=both, arrowtail=odiamond, arrowhead=none, label="stores"];
+  MetroGraph -> MetroEdge [dir=both, arrowtail=odiamond, arrowhead=none, label="stores details"];
+  MetroEdge -> ConnectionType [label="type"];
+  TrainInterval -> DayType [label="day"];
+  Dijkstra -> MatrixView [label="reads matrix"];
+  Dijkstra -> RouteResult [label="builds"];
+  Dijkstra -> NoRouteException [style=dashed, label="throws"];
+  RouteResult -> StationNode [dir=both, arrowtail=odiamond, arrowhead=none, label="route stations"];
+  RouteResult -> MetroEdge [dir=both, arrowtail=odiamond, arrowhead=none, label="route edges"];
+  Loader -> MetroGraph [label="fills"];
+  Loader -> LoadReport [label="returns"];
+  Loader -> TrainInterval [label="loads"];
+  Selector -> TrainInterval [label="selects"];
+  Selector -> Estimator [label="uses"];
+  Estimator -> Estimate [label="returns"];
+  App -> Dijkstra [label="uses"];
+  App -> Selector [label="uses"];
+  App -> Picker [label="contains"];
+  Picker -> Choice [label="selects"];
+  Choice -> StationNode [label="platforms"];
+}

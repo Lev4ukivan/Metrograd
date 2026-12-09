@@ -1,0 +1,58 @@
+digraph DijkstraFlow {
+  graph [rankdir=TB, bgcolor="white", pad="0.25", nodesep="0.28", ranksep="0.38", splines=ortho, fontname="DejaVu Sans", labelloc="t", label="Блок-схема расчёта маршрута по матрице смежности", fontsize=18];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=9, color="#315B8C", fillcolor="#EEF4FF", fontcolor="#0B1F3A", margin="0.12,0.08"];
+  edge [fontname="DejaVu Sans", fontsize=8, color="#426B9A", fontcolor="#24476C", arrowsize=0.7];
+
+  start [shape=oval, label="Начало", fillcolor="#DCEBFF"];
+  load [label="Загрузить CSV и\nпостроить матрицу смежности"];
+  validate [shape=diamond, label="Начальная и конечная\nплатформы доступны?", style=filled, fillcolor="#FFF5D9"];
+  err [label="Показать сообщение\nи завершить поиск", fillcolor="#FFE8E8"];
+  time [label="Зафиксировать время\nEurope/Moscow и выбрать интервал"];
+  open [shape=diamond, label="Метро сейчас открыто?", style=filled, fillcolor="#FFF5D9"];
+  warning [label="Показать ночное предупреждение;\nвремя до открытия не добавлять в поездку"];
+  waits [label="Рассчитать оценку ожидания\nдля линий"];
+  init [label="Создать начальное состояние\nи поместить его в PriorityQueue"];
+  queue [shape=diamond, label="Очередь не пуста?", style=filled, fillcolor="#FFF5D9"];
+  no_route [label="Сообщить, что путь не найден", fillcolor="#FFE8E8"];
+  poll [label="Извлечь состояние\nс минимальной стоимостью"];
+  target [shape=diamond, label="Достигнута цель?", style=filled, fillcolor="#FFF5D9"];
+  row [label="Получить строку матрицы\nдля текущей платформы"];
+  cols [label="Перебрать столбцы и\nпроверить ячейки матрицы"];
+  edgeCheck [shape=diamond, label="Есть активное ребро?", style=filled, fillcolor="#FFF5D9"];
+  kind [shape=diamond, label="Тип ребра?", style=filled, fillcolor="#FFF5D9"];
+  move [label="MOVE: при первой посадке\nдобавить ожидание линии, затем вес ребра"];
+  transfer [label="TRANSFER: добавить время\nперехода и сбросить onTrain"];
+  relax [label="Сравнить время и число пересадок;\nпри улучшении обновить стоимость и предка"];
+  more [shape=diamond, label="Остались столбцы?", style=filled, fillcolor="#FFF5D9"];
+  reconstruct [label="Восстановить маршрут\nпо ссылкам на предыдущие состояния"];
+  alternatives [label="Найти ограниченное число\nальтернативных маршрутов"];
+  display [label="Показать варианты и\nподробности выбранного маршрута"];
+  end [shape=oval, label="Конец", fillcolor="#DCEBFF"];
+
+  start -> load -> validate;
+  validate -> err [label="Нет"];
+  err -> end;
+  validate -> time [label="Да"];
+  time -> open;
+  open -> warning [label="Нет"];
+  open -> waits [label="Да"];
+  warning -> waits;
+  waits -> init -> queue;
+  queue -> no_route [label="Нет"];
+  no_route -> end;
+  queue -> poll [label="Да"];
+  poll -> target;
+  target -> reconstruct [label="Да"];
+  target -> row [label="Нет"];
+  row -> cols -> edgeCheck;
+  edgeCheck -> more [label="Нет"];
+  edgeCheck -> kind [label="Да"];
+  kind -> move [label="MOVE"];
+  kind -> transfer [label="TRANSFER"];
+  move -> relax;
+  transfer -> relax;
+  relax -> more;
+  more -> cols [label="Да"];
+  more -> queue [label="Нет"];
+  reconstruct -> alternatives -> display -> end;
+}
