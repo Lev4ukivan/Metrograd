@@ -1,0 +1,115 @@
+name: Build desktop packages
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build Windows x64
+    runs-on: windows-2025
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Build and test
+        shell: pwsh
+        run: .\gradlew.bat clean test jar
+      - name: Package application
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path package-input | Out-Null
+          Copy-Item build\libs\*.jar package-input\Metrograd.jar
+          New-Item -ItemType Directory -Force -Path package-input\data\reference | Out-Null
+          Copy-Item data\reference\* package-input\data\reference\ -Recurse
+          jpackage --type app-image --name Metrograd --input package-input --main-jar Metrograd.jar --main-class ru.metrospb.Main --dest output --app-version 1.9.3 --win-menu --win-shortcut --icon src\main\resources\images\metrograd.ico --java-options "-Dmetrograd.data-dir=$APPDIR/data/reference"
+          @"
+          Metrograd 1.9.3 — Windows x64
+          Запустите Metrograd.exe.
+          Приложение содержит собственную Java runtime.
+          "@ | Set-Content output\READ-ME-FIRST.txt -Encoding UTF8
+          Compress-Archive -Path output\Metrograd\*,output\READ-ME-FIRST.txt -DestinationPath Metrograd-Windows-x64.zip
+      - name: Upload Windows package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Metrograd-Windows-x64
+          path: Metrograd-Windows-x64.zip
+
+  build-macos-arm64:
+    name: Build macOS Apple Silicon
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Build and test
+        run: ./gradlew clean test jar
+      - name: Create app icon
+        run: |
+          mkdir -p icon.iconset
+          sips -z 16 16 src/main/resources/images/logo.png --out icon.iconset/icon_16x16.png
+          sips -z 32 32 src/main/resources/images/logo.png --out icon.iconset/icon_16x16@2x.png
+          sips -z 32 32 src/main/resources/images/logo.png --out icon.iconset/icon_32x32.png
+          sips -z 64 64 src/main/resources/images/logo.png --out icon.iconset/icon_32x32@2x.png
+          sips -z 128 128 src/main/resources/images/logo.png --out icon.iconset/icon_128x128.png
+          sips -z 256 256 src/main/resources/images/logo.png --out icon.iconset/icon_128x128@2x.png
+          sips -z 256 256 src/main/resources/images/logo.png --out icon.iconset/icon_256x256.png
+          sips -z 512 512 src/main/resources/images/logo.png --out icon.iconset/icon_256x256@2x.png
+          sips -z 512 512 src/main/resources/images/logo.png --out icon.iconset/icon_512x512.png
+          sips -z 1024 1024 src/main/resources/images/logo.png --out icon.iconset/icon_512x512@2x.png
+          iconutil -c icns icon.iconset -o metrograd.icns
+      - name: Package application
+        run: |
+          mkdir -p package-input/data/reference
+          cp build/libs/*.jar package-input/Metrograd.jar
+          cp -R data/reference/. package-input/data/reference/
+          jpackage --type app-image --name Metrograd --input package-input --main-jar Metrograd.jar --main-class ru.metrospb.Main --dest output --app-version 1.9.3 --icon metrograd.icns --java-options "-Dmetrograd.data-dir=$APPDIR/data/reference"
+          cat > output/READ-ME-FIRST.txt <<'EOF'
+          Metrograd 1.9.3 — macOS Apple Silicon (M1 and newer)
+          Open Metrograd.app.
+          The app includes its own Java runtime. It is unsigned/not notarized.
+          If macOS blocks first launch: System Settings → Privacy & Security → Open Anyway.
+          EOF
+          ditto -c -k --sequesterRsrc --keepParent output/Metrograd.app Metrograd-macOS-Apple-Silicon.zip
+          zip -j Metrograd-macOS-Apple-Silicon.zip output/READ-ME-FIRST.txt
+      - name: Upload macOS package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Metrograd-macOS-Apple-Silicon
+          path: Metrograd-macOS-Apple-Silicon.zip
+
+  publish-release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs:
+      - build-windows
+      - build-macos-arm64
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Windows package
+        uses: actions/download-artifact@v4
+        with:
+          name: Metrograd-Windows-x64
+          path: release-assets
+      - name: Download macOS package
+        uses: actions/download-artifact@v4
+        with:
+          name: Metrograd-macOS-Apple-Silicon
+          path: release-assets
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" release-assets/* --title "Metrograd ${GITHUB_REF_NAME}" --generate-notes
