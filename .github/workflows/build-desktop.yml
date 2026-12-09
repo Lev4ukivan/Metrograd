@@ -185,4 +185,8 @@ jobs:
 
           Исходный код и инструкция находятся в репозитории.
           EOF
-          gh release create "$GITHUB_REF_NAME" release-assets/*.zip --title "Метроград $GITHUB_REF_NAME" --notes-file release-notes.md
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" release-assets/*.zip --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" release-assets/*.zip --title "Метроград $GITHUB_REF_NAME" --notes-file release-notes.md
+          fi
