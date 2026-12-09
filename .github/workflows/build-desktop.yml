@@ -4,112 +4,175 @@ on:
   workflow_dispatch:
   push:
     tags:
-      - "v*"
+      - 'v*'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-windows:
-    name: Build Windows x64
+    name: Windows x64 package
     runs-on: windows-2025
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - name: Check out source
+        uses: actions/checkout@v7
+      - name: Set up JDK 17 for packaging
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "17"
-      - name: Build and test
+          java-version: '17'
+          cache: gradle
+      - name: Run tests and build application JAR
         shell: pwsh
-        run: .\gradlew.bat clean test jar
-      - name: Package application
+        run: .\gradlew.bat --no-daemon clean test jar
+      - name: Prepare Windows application image
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path package-input | Out-Null
-          Copy-Item build\libs\*.jar package-input\Metrograd.jar
-          New-Item -ItemType Directory -Force -Path package-input\data\reference | Out-Null
-          Copy-Item data\reference\* package-input\data\reference\ -Recurse
-          jpackage --type app-image --name Metrograd --input package-input --main-jar Metrograd.jar --main-class ru.metrospb.Main --dest output --app-version 1.9.3 --win-menu --win-shortcut --icon src\main\resources\images\metrograd.ico --java-options "-Dmetrograd.data-dir=$APPDIR/data/reference"
-          @"
-          Metrograd 1.9.3 — Windows x64
-          Запустите Metrograd.exe.
-          Приложение содержит собственную Java runtime.
-          "@ | Set-Content output\READ-ME-FIRST.txt -Encoding UTF8
-          Compress-Archive -Path output\Metrograd\*,output\READ-ME-FIRST.txt -DestinationPath Metrograd-Windows-x64.zip
+          $ErrorActionPreference = 'Stop'
+          $inputDir = Join-Path $PWD 'build/package-input'
+          $imageDir = Join-Path $PWD 'build/jpackage'
+          $distDir = Join-Path $PWD 'build/distributions'
+          Remove-Item $inputDir, $imageDir, $distDir -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force -Path $inputDir, $imageDir, $distDir | Out-Null
+          Copy-Item 'build/libs/Metrograd.jar' (Join-Path $inputDir 'Metrograd.jar')
+          New-Item -ItemType Directory -Force -Path (Join-Path $inputDir 'data/reference') | Out-Null
+          Copy-Item 'data/reference/*' (Join-Path $inputDir 'data/reference') -Force
+          $jpackageArgs = @(
+            '--type', 'app-image',
+            '--name', 'Metrograd',
+            '--app-version', '1.9.3',
+            '--vendor', 'Metrograd',
+            '--description', 'Настольное приложение для построения маршрутов по метрополитену Санкт-Петербурга',
+            '--input', $inputDir,
+            '--main-jar', 'Metrograd.jar',
+            '--main-class', 'ru.metrospb.Main',
+            '--dest', $imageDir,
+            '--icon', 'src/main/resources/images/metrograd.ico',
+            '--java-options', '-Dfile.encoding=UTF-8',
+            '--java-options', '-Dmetrograd.data-dir=$APPDIR/data/reference'
+          )
+          & "$env:JAVA_HOME\bin\jpackage.exe" @jpackageArgs
+          if ($LASTEXITCODE -ne 0) { throw "jpackage failed with exit code $LASTEXITCODE" }
+          $appDir = Join-Path $imageDir 'Metrograd'
+          @'
+          METROGRAD FOR WINDOWS
+
+          1. Extract the whole ZIP archive to a folder.
+          2. Double-click Metrograd.exe.
+
+          Java, Gradle and an internet connection are not required to run the application.
+          The application data and Java runtime are included in this folder.
+          Application logs are stored in the user's local application data folder.
+          '@ | Set-Content -LiteralPath (Join-Path $appDir 'READ-ME-FIRST.txt') -Encoding UTF8
+          $zipPath = Join-Path $distDir 'Metrograd-Windows-x64.zip'
+          Compress-Archive -Path (Join-Path $appDir '*') -DestinationPath $zipPath -CompressionLevel Optimal
       - name: Upload Windows package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Metrograd-Windows-x64
-          path: Metrograd-Windows-x64.zip
+          path: build/distributions/Metrograd-Windows-x64.zip
+          if-no-files-found: error
+          compression-level: 0
 
   build-macos-arm64:
-    name: Build macOS Apple Silicon
+    name: macOS Apple Silicon package
     runs-on: macos-26
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - name: Check out source
+        uses: actions/checkout@v7
+      - name: Set up JDK 17 for packaging
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "17"
-      - name: Build and test
-        run: ./gradlew clean test jar
-      - name: Create app icon
+          java-version: '17'
+          cache: gradle
+      - name: Run tests and build application JAR
+        run: ./gradlew --no-daemon clean test jar
+      - name: Create macOS icon
+        shell: bash
         run: |
-          mkdir -p icon.iconset
-          sips -z 16 16 src/main/resources/images/logo.png --out icon.iconset/icon_16x16.png
-          sips -z 32 32 src/main/resources/images/logo.png --out icon.iconset/icon_16x16@2x.png
-          sips -z 32 32 src/main/resources/images/logo.png --out icon.iconset/icon_32x32.png
-          sips -z 64 64 src/main/resources/images/logo.png --out icon.iconset/icon_32x32@2x.png
-          sips -z 128 128 src/main/resources/images/logo.png --out icon.iconset/icon_128x128.png
-          sips -z 256 256 src/main/resources/images/logo.png --out icon.iconset/icon_128x128@2x.png
-          sips -z 256 256 src/main/resources/images/logo.png --out icon.iconset/icon_256x256.png
-          sips -z 512 512 src/main/resources/images/logo.png --out icon.iconset/icon_256x256@2x.png
-          sips -z 512 512 src/main/resources/images/logo.png --out icon.iconset/icon_512x512.png
-          sips -z 1024 1024 src/main/resources/images/logo.png --out icon.iconset/icon_512x512@2x.png
-          iconutil -c icns icon.iconset -o metrograd.icns
-      - name: Package application
+          set -euo pipefail
+          ICONSET="build/icons/Metrograd.iconset"
+          mkdir -p "$ICONSET"
+          LOGO="src/main/resources/images/metrograd-logo.png"
+          sips -z 16 16 "$LOGO" --out "$ICONSET/icon_16x16.png" >/dev/null
+          sips -z 32 32 "$LOGO" --out "$ICONSET/icon_16x16@2x.png" >/dev/null
+          sips -z 32 32 "$LOGO" --out "$ICONSET/icon_32x32.png" >/dev/null
+          sips -z 64 64 "$LOGO" --out "$ICONSET/icon_32x32@2x.png" >/dev/null
+          sips -z 128 128 "$LOGO" --out "$ICONSET/icon_128x128.png" >/dev/null
+          sips -z 256 256 "$LOGO" --out "$ICONSET/icon_128x128@2x.png" >/dev/null
+          sips -z 256 256 "$LOGO" --out "$ICONSET/icon_256x256.png" >/dev/null
+          sips -z 512 512 "$LOGO" --out "$ICONSET/icon_256x256@2x.png" >/dev/null
+          sips -z 512 512 "$LOGO" --out "$ICONSET/icon_512x512.png" >/dev/null
+          sips -z 1024 1024 "$LOGO" --out "$ICONSET/icon_512x512@2x.png" >/dev/null
+          mkdir -p build/icons
+          iconutil -c icns "$ICONSET" -o build/icons/Metrograd.icns
+      - name: Prepare macOS application image
+        shell: bash
         run: |
-          mkdir -p package-input/data/reference
-          cp build/libs/*.jar package-input/Metrograd.jar
-          cp -R data/reference/. package-input/data/reference/
-          jpackage --type app-image --name Metrograd --input package-input --main-jar Metrograd.jar --main-class ru.metrospb.Main --dest output --app-version 1.9.3 --icon metrograd.icns --java-options "-Dmetrograd.data-dir=$APPDIR/data/reference"
-          cat > output/READ-ME-FIRST.txt <<'EOF'
-          Metrograd 1.9.3 — macOS Apple Silicon (M1 and newer)
-          Open Metrograd.app.
-          The app includes its own Java runtime. It is unsigned/not notarized.
-          If macOS blocks first launch: System Settings → Privacy & Security → Open Anyway.
+          set -euo pipefail
+          INPUT_DIR="$PWD/build/package-input"
+          IMAGE_DIR="$PWD/build/jpackage"
+          DIST_DIR="$PWD/build/distributions"
+          PACKAGE_DIR="$PWD/build/package-output/Metrograd-macOS-AppleSilicon"
+          rm -rf "$INPUT_DIR" "$IMAGE_DIR" "$DIST_DIR" "$PACKAGE_DIR"
+          mkdir -p "$INPUT_DIR/data/reference" "$IMAGE_DIR" "$DIST_DIR" "$PACKAGE_DIR"
+          cp build/libs/Metrograd.jar "$INPUT_DIR/Metrograd.jar"
+          cp data/reference/* "$INPUT_DIR/data/reference/"
+          "$JAVA_HOME/bin/jpackage" --type app-image --name Metrograd --app-version 1.9.3 --vendor Metrograd --description 'Настольное приложение для построения маршрутов по метрополитену Санкт-Петербурга' --input "$INPUT_DIR" --main-jar Metrograd.jar --main-class ru.metrospb.Main --dest "$IMAGE_DIR" --icon build/icons/Metrograd.icns --java-options '-Dfile.encoding=UTF-8' --java-options '-Dmetrograd.data-dir=$APPDIR/data/reference'
+          cp -R "$IMAGE_DIR/Metrograd.app" "$PACKAGE_DIR/Metrograd.app"
+          cat > "$PACKAGE_DIR/READ-ME-FIRST.txt" <<'EOF'
+          METROGRAD FOR macOS (APPLE SILICON)
+
+          This build is for Apple Silicon Macs (M1, M2, M3, M4 and newer).
+
+          1. Extract the ZIP archive and move Metrograd.app to the Applications folder.
+          2. Try to open the application once. If macOS blocks it, open System Settings.
+          3. Select Privacy & Security, scroll to Security and click Open Anyway for Metrograd.
+          4. Confirm Open in the next dialog. You may need to enter your Mac password.
+
+          This app is not signed or notarized. Only allow it if the archive was downloaded
+          from the official GitHub Release of this project and has not been modified.
+
+          Java, Gradle and an internet connection are not required to run the application.
+          The application data and Java runtime are included in the app bundle.
+          Application logs are stored in ~/Library/Logs/Metrograd.
           EOF
-          ditto -c -k --sequesterRsrc --keepParent output/Metrograd.app Metrograd-macOS-Apple-Silicon.zip
-          zip -j Metrograd-macOS-Apple-Silicon.zip output/READ-ME-FIRST.txt
+          ditto -c -k --sequesterRsrc --keepParent "$PACKAGE_DIR" "$DIST_DIR/Metrograd-macOS-AppleSilicon.zip"
       - name: Upload macOS package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: Metrograd-macOS-Apple-Silicon
-          path: Metrograd-macOS-Apple-Silicon.zip
+          name: Metrograd-macOS-AppleSilicon
+          path: build/distributions/Metrograd-macOS-AppleSilicon.zip
+          if-no-files-found: error
+          compression-level: 0
 
   publish-release:
-    name: Publish GitHub Release
-    if: startsWith(github.ref, 'refs/tags/v')
+    name: Attach packages to GitHub Release
+    if: startsWith(github.ref, 'refs/tags/')
     needs:
       - build-windows
       - build-macos-arm64
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - name: Download Windows package
-        uses: actions/download-artifact@v4
+      - name: Download platform packages
+        uses: actions/download-artifact@v8
         with:
-          name: Metrograd-Windows-x64
+          pattern: Metrograd-*
           path: release-assets
-      - name: Download macOS package
-        uses: actions/download-artifact@v4
-        with:
-          name: Metrograd-macOS-Apple-Silicon
-          path: release-assets
-      - name: Create release
+          merge-multiple: true
+      - name: Create GitHub Release
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "${GITHUB_REF_NAME}" release-assets/* --title "Metrograd ${GITHUB_REF_NAME}" --generate-notes
+          GH_TOKEN: \${{ github.token }}
+        run: |
+          cat > release-notes.md <<'EOF'
+          Готовые сборки настольного приложения «Метроград».
+
+          - Windows x64: Metrograd-Windows-x64.zip
+          - macOS Apple Silicon: Metrograd-macOS-AppleSilicon.zip
+
+          Исходный код и инструкция находятся в репозитории.
+          EOF
+          gh release create "$GITHUB_REF_NAME" release-assets/*.zip --title "Метроград $GITHUB_REF_NAME" --notes-file release-notes.md
