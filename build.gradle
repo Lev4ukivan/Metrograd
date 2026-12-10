@@ -1,7 +1,6 @@
 import org.gradle.external.javadoc.JavadocMemberLevel
 import org.gradle.api.tasks.bundling.Jar
 import org.gradle.api.tasks.bundling.Zip
-import org.gradle.api.tasks.Sync
 
 plugins {
     id 'application'
@@ -25,7 +24,6 @@ java {
 
 def log4jVersion = '2.26.1'
 def junitVersion = '5.14.5'
-def consoleDistributionDirectory = layout.buildDirectory.dir('console-dist')
 
 javafx {
     version = '17.0.21'
@@ -116,20 +114,32 @@ tasks.named('jar', Jar) {
     exclude 'module-info.class', 'META-INF/versions/**/module-info.class'
 }
 
-// Папка для запуска JAR из консоли: один JAR и справочные CSV.
-tasks.register('consoleDistribution', Sync) {
+// Подготавливаем папку для запуска JAR из консоли.
+// Используется обычная задача, а не Sync, чтобы исключить циклическую
+// зависимость при синхронизации каталога внутри build/.
+tasks.register('consoleDistribution') {
     group = 'distribution'
     description = 'Prepares a self-contained JavaFX JAR and the reference CSV files.'
     dependsOn tasks.named('jar')
-    into(consoleDistributionDirectory)
-    from(tasks.named('jar')) {
-        into('.')
-    }
-    from('data/reference') {
-        into('data/reference')
-    }
-    from('RUN-METROGRAD.bat', 'README-CONSOLE.md') {
-        into('.')
+    outputs.dir(layout.buildDirectory.dir('console-dist'))
+
+    doLast {
+        def outputDir = layout.buildDirectory.dir('console-dist').get().asFile
+        project.delete(outputDir)
+        outputDir.mkdirs()
+
+        project.copy {
+            from(tasks.named('jar', Jar).get().archiveFile.get().asFile)
+            into(outputDir)
+        }
+        project.copy {
+            from('data/reference')
+            into(new File(outputDir, 'data/reference'))
+        }
+        project.copy {
+            from('RUN-METROGRAD.bat', 'README-CONSOLE.md')
+            into(outputDir)
+        }
     }
 }
 
@@ -137,7 +147,7 @@ tasks.register('consoleDistributionZip', Zip) {
     group = 'distribution'
     description = 'Builds a ZIP with the self-contained Metrograd.jar and reference CSV files.'
     dependsOn tasks.named('consoleDistribution')
-    from(consoleDistributionDirectory)
+    from(layout.buildDirectory.dir('console-dist'))
     archiveFileName = "Metrograd-console-${project.version}.zip"
     destinationDirectory = layout.buildDirectory.dir('distributions')
 }
