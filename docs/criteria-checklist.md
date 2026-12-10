@@ -37,7 +37,7 @@
 Команда:
 
 ```powershell
-.\\gradlew.bat clean packageCourseProject
+.\gradlew.bat clean packageCourseProject
 ```
 
 Результат: `BUILD SUCCESSFUL`.
@@ -71,23 +71,23 @@
 Из корневой папки проекта, где находятся `gradlew.bat` и `build.gradle`:
 
 ```powershell
-.\\gradlew.bat clean packageCourseProject
+.\gradlew.bat clean packageCourseProject
 ```
 
 Открыть отчёт JUnit:
 
 ```powershell
-Start-Process .\\build\\reports\\tests\\test\\index.html
+Start-Process .\build\reports\tests\test\index.html
 ```
 
 Открыть JavaDoc:
 
 ```powershell
-Start-Process .\\build\\docs\\javadoc\\index.html
+Start-Process .\build\docs\javadoc\index.html
 ```
 
 Вывести созданные ZIP-архивы:
 
 ```powershell
-Get-ChildItem .\\build\\distributions
+Get-ChildItem .\build\distributions
 ```
